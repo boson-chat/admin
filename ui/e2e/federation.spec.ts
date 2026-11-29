@@ -14,9 +14,16 @@ test.skip(
 	'set FAKE_AUTH_INTERNAL_URL (the panel must run on FAKE_AUTH_FEDERATION=1; scripts/e2e-federation.sh)'
 );
 
-const KEYS = ['mode', 'allow', 'block', 'directory_url', 'remote_upload_quota', 'remote_voice'].map(
-	(k) => `auth.federation.${k}`
-);
+const KEYS = [
+	'mode',
+	'allow',
+	'block',
+	'directory_url',
+	'remote_upload_quota',
+	'remote_voice',
+	'moves_in',
+	'moves_out'
+].map((k) => `auth.federation.${k}`);
 
 async function noHorizontalOverflow(page: Page) {
 	const [scroll, width] = await page.evaluate(() => [
@@ -122,6 +129,9 @@ test('allowlist mode needs a server; saved to the config file', async ({ page },
 
 	await page.getByLabel('Upload quota').fill('750MB');
 	await page.getByText('Remote users can join voice').click();
+	await page.getByText('Accounts can move away').click();
+	await page.getByRole('heading', { name: 'Account moves' }).scrollIntoViewIfNeeded();
+	await shoot(page, `federation-moves-${info.project.name}`);
 	if (info.project.name === 'mobile') await shoot(page, 'federation-allowlist-mobile');
 	await page.getByRole('button', { name: 'Save changes' }).click();
 	await expect(page.getByText('Federation saved.')).toBeVisible();
@@ -131,6 +141,7 @@ test('allowlist mode needs a server; saved to the config file', async ({ page },
 	expect(f).toMatch(/allow:\s*\n\s*- boson\.chat/);
 	expect(f).toContain('remote_upload_quota: 750MB');
 	expect(f).toContain('remote_voice: false');
+	expect(f).toContain('moves_out: false');
 	await expect(page.getByText('Set in config/boson.yaml').first()).toBeVisible();
 
 	// The home check notices boson.json still advertises the old mode.

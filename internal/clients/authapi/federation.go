@@ -41,6 +41,37 @@ type FederationSettings struct {
 	RemoteUploadQuota string `json:"remote_upload_quota"`
 	// RemoteVoice: remote users may join voice rooms (and so video).
 	RemoteVoice bool `json:"remote_voice"`
+	// MovesIn / MovesOut: accounts of other Boson servers may be moved here
+	// / accounts here may move to other servers (auth docs/federation.md
+	// #account-moves). An auth that predates moves doesn't send them; they
+	// read as on, its behaviour.
+	MovesIn  bool `json:"moves_in"`
+	MovesOut bool `json:"moves_out"`
+}
+
+func decodeStatus(raw json.RawMessage) (*FederationStatus, error) {
+	var out FederationStatus
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, err
+	}
+	movesDefault(raw, &out.FederationSettings)
+	return &out, nil
+}
+
+// movesDefault: an auth that predates moves sends no moves_in / moves_out;
+// it behaves as if both were on.
+func movesDefault(raw []byte, s *FederationSettings) {
+	var m struct {
+		In  *bool `json:"moves_in"`
+		Out *bool `json:"moves_out"`
+	}
+	_ = json.Unmarshal(raw, &m)
+	if m.In == nil {
+		s.MovesIn = true
+	}
+	if m.Out == nil {
+		s.MovesOut = true
+	}
 }
 
 // FederationStatus is GET /v1/admin/federation: the settings auth runs
@@ -76,6 +107,8 @@ type FederationPatch struct {
 	DirectoryURL      *string   `json:"directory_url,omitempty"`
 	RemoteUploadQuota *string   `json:"remote_upload_quota,omitempty"`
 	RemoteVoice       *bool     `json:"remote_voice,omitempty"`
+	MovesIn           *bool     `json:"moves_in,omitempty"`
+	MovesOut          *bool     `json:"moves_out,omitempty"`
 	// Reset names fields to send as null.
 	Reset []string `json:"-"`
 }
@@ -83,7 +116,7 @@ type FederationPatch struct {
 // Empty: nothing to change.
 func (p FederationPatch) Empty() bool {
 	return p.Mode == nil && p.Allow == nil && p.Block == nil && p.DirectoryURL == nil &&
-		p.RemoteUploadQuota == nil && p.RemoteVoice == nil && len(p.Reset) == 0
+		p.RemoteUploadQuota == nil && p.RemoteVoice == nil && p.MovesIn == nil && p.MovesOut == nil && len(p.Reset) == 0
 }
 
 // MarshalJSON writes the set fields plus a null per Reset field.
@@ -177,20 +210,20 @@ func (c *AuthClient) fed(ctx context.Context, op, method, path, at string, body,
 
 // FederationStatus is GET /v1/admin/federation.
 func (c *AuthClient) FederationStatus(ctx context.Context, at string) (*FederationStatus, error) {
-	var out FederationStatus
-	if err := c.fed(ctx, "admin.federation.get", http.MethodGet, "/v1/admin/federation", at, nil, &out); err != nil {
+	var raw json.RawMessage
+	if err := c.fed(ctx, "admin.federation.get", http.MethodGet, "/v1/admin/federation", at, nil, &raw); err != nil {
 		return nil, err
 	}
-	return &out, nil
+	return decodeStatus(raw)
 }
 
 // UpdateFederation is PATCH /v1/admin/federation (auth without a config file).
 func (c *AuthClient) UpdateFederation(ctx context.Context, at string, p FederationPatch) (*FederationStatus, error) {
-	var out FederationStatus
-	if err := c.fed(ctx, "admin.federation.update", http.MethodPatch, "/v1/admin/federation", at, p, &out); err != nil {
+	var raw json.RawMessage
+	if err := c.fed(ctx, "admin.federation.update", http.MethodPatch, "/v1/admin/federation", at, p, &raw); err != nil {
 		return nil, err
 	}
-	return &out, nil
+	return decodeStatus(raw)
 }
 
 // RemoteUsers is GET /v1/admin/federation/users.

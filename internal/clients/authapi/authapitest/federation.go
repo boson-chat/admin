@@ -44,8 +44,9 @@ func (f *Fake) EnableFederation(editable bool) {
 	f.Fed = FederationFake{On: true, Revoked: map[string]int{},
 		Status: authapi.FederationStatus{
 			FederationSettings: authapi.FederationSettings{Mode: authapi.FederationDirectory, Allow: []string{}, Block: []string{},
-				DirectoryURL: "https://directory.boson.chat", RemoteVoice: true},
-			Sources:  map[string]string{"mode": "default", "allow": "default", "block": "default", "directory_url": "default", "remote_upload_quota": "default", "remote_voice": "default"},
+				DirectoryURL: "https://directory.boson.chat", RemoteVoice: true, MovesIn: true, MovesOut: true},
+			Sources: map[string]string{"mode": "default", "allow": "default", "block": "default", "directory_url": "default", "remote_upload_quota": "default", "remote_voice": "default",
+				"moves_in": "default", "moves_out": "default"},
 			Editable: editable, Issuer: "https://auth.example.org", Domain: "example.org", RemoteRole: "Remote",
 		},
 		Remotes: []authapi.RemoteUser{
@@ -114,6 +115,14 @@ func (f *Fake) UpdateFederation(_ context.Context, at string, p authapi.Federati
 		st.RemoteVoice = *p.RemoteVoice
 		set("remote_voice")
 	}
+	if p.MovesIn != nil {
+		st.MovesIn = *p.MovesIn
+		set("moves_in")
+	}
+	if p.MovesOut != nil {
+		st.MovesOut = *p.MovesOut
+		set("moves_out")
+	}
 	// null: back to the env value (the fake's env is the defaults).
 	for _, n := range p.Reset {
 		switch n {
@@ -129,6 +138,10 @@ func (f *Fake) UpdateFederation(_ context.Context, at string, p authapi.Federati
 			st.RemoteUploadQuota = ""
 		case "remote_voice":
 			st.RemoteVoice = true
+		case "moves_in":
+			st.MovesIn = true
+		case "moves_out":
+			st.MovesOut = true
 		default:
 			return nil, apperr.InvalidField(n, "unknown field")
 		}

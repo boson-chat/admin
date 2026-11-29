@@ -19,6 +19,9 @@ export interface FederationSettings {
 	/** "" = remote users get the account quota. */
 	remote_upload_quota: string;
 	remote_voice: boolean;
+	/** Account moves: accounts of other servers may move here / move away. */
+	moves_in: boolean;
+	moves_out: boolean;
 }
 
 export type Field = keyof FederationSettings;
@@ -153,7 +156,9 @@ export const FIELD_LABELS: Record<Field, string> = {
 	block: 'Blocklist',
 	directory_url: 'Directory',
 	remote_upload_quota: 'Remote users’ upload quota',
-	remote_voice: 'Remote users in voice'
+	remote_voice: 'Remote users in voice',
+	moves_in: 'Accounts moving here',
+	moves_out: 'Accounts moving away'
 };
 
 const domainRe = /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
@@ -224,7 +229,10 @@ export function draftFrom(v: FederationView): Draft {
 		block: [...(s.block ?? [])],
 		directory_url: s.directory_url ?? '',
 		remote_upload_quota: s.remote_upload_quota ?? '',
-		remote_voice: !!s.remote_voice
+		remote_voice: !!s.remote_voice,
+		// Absent from an auth that predates moves, which behaves as on.
+		moves_in: s.moves_in !== false,
+		moves_out: s.moves_out !== false
 	};
 }
 
@@ -256,6 +264,8 @@ export function changes(d: Draft, saved: Draft): Partial<FederationSettings> {
 	if (d.remote_upload_quota.trim() !== saved.remote_upload_quota)
 		out.remote_upload_quota = d.remote_upload_quota.trim();
 	if (d.remote_voice !== saved.remote_voice) out.remote_voice = d.remote_voice;
+	if (d.moves_in !== saved.moves_in) out.moves_in = d.moves_in;
+	if (d.moves_out !== saved.moves_out) out.moves_out = d.moves_out;
 	return out;
 }
 

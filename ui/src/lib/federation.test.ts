@@ -13,6 +13,7 @@ import {
 	splitIdentity,
 	sourceText,
 	validate,
+	draftFrom,
 	type Draft,
 	type Home,
 	type RemoteUser
@@ -24,7 +25,9 @@ const base: Draft = {
 	block: [],
 	directory_url: 'https://directory.boson.chat',
 	remote_upload_quota: '',
-	remote_voice: true
+	remote_voice: true,
+	moves_in: true,
+	moves_out: true
 };
 
 describe('domains', () => {
@@ -88,6 +91,10 @@ describe('changes', () => {
 				base
 			)
 		).toEqual({ mode: 'open', block: ['x.example'], remote_upload_quota: '1GB', remote_voice: false });
+	});
+	it('sends the account move switches', () => {
+		expect(changes({ ...base, moves_in: false }, base)).toEqual({ moves_in: false });
+		expect(changes({ ...base, moves_out: false }, base)).toEqual({ moves_out: false });
 	});
 });
 
@@ -155,5 +162,14 @@ describe('blocking', () => {
 			['c', true, false]
 		]);
 		expect(markBlocked(out, 'boson.chat', true)[2].applying).toBeFalsy();
+	});
+});
+
+describe('draftFrom (account moves)', () => {
+	it('reads moves as on when auth predates them', () => {
+		const v = { settings: { ...base, moves_in: undefined, moves_out: false } } as unknown as Parameters<
+			typeof draftFrom
+		>[0];
+		expect(draftFrom(v)).toMatchObject({ moves_in: true, moves_out: false });
 	});
 });

@@ -184,10 +184,16 @@ const covers = (entry, d) =>
 	entry.startsWith('*.') ? d === entry.slice(2) || d.endsWith('.' + entry.slice(1)) : entry === d;
 const fedSources = () =>
 	Object.fromEntries(
-		['mode', 'allow', 'block', 'directory_url', 'remote_upload_quota', 'remote_voice'].map((k) => [
-			k,
-			'default'
-		])
+		[
+			'mode',
+			'allow',
+			'block',
+			'directory_url',
+			'remote_upload_quota',
+			'remote_voice',
+			'moves_in',
+			'moves_out'
+		].map((k) => [k, 'default'])
 	);
 const PANEL_PERMS = [
 	'admin.panel',
@@ -518,6 +524,8 @@ createServer(async (req, res) => {
 				directory_url: 'https://directory.boson.chat',
 				remote_upload_quota: '',
 				remote_voice: true,
+				moves_in: true,
+				moves_out: true,
 				sources: fedSources(),
 				editable: false,
 				issuer: 'https://auth.example.org',

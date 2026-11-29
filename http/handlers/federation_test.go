@@ -99,14 +99,15 @@ func TestFederationSettingsInConfigFile(t *testing.T) {
 		t.Fatalf("home: %+v", v.Home)
 	}
 
-	body := map[string]any{"mode": "allowlist", "allow": []string{"Boson.Chat", "*.Example.NET"}, "remote_upload_quota": "1 gb", "remote_voice": false}
+	body := map[string]any{"mode": "allowlist", "allow": []string{"Boson.Chat", "*.Example.NET"}, "remote_upload_quota": "1 gb", "remote_voice": false, "moves_in": false}
 	v = fedView(t, h.do("PATCH", "/api/federation", body, withCookie(c), withHeader(CSRFHeader, csrf)))
 	if v.Settings.Mode != "allowlist" || !slices.Equal(v.Settings.Allow, []string{"boson.chat", "*.example.net"}) ||
-		v.Settings.RemoteUploadQuota != "1GB" || v.Settings.RemoteVoice || v.Sources["mode"] != "file" {
+		v.Settings.RemoteUploadQuota != "1GB" || v.Settings.RemoteVoice || v.Sources["mode"] != "file" ||
+		v.Settings.MovesIn || !v.Settings.MovesOut || v.Sources["moves_in"] != "file" {
 		t.Fatalf("after save: %+v %v", v.Settings, v.Sources)
 	}
 	b, _ := os.ReadFile(path)
-	for _, want := range []string{"federation:", "mode: allowlist", "- boson.chat", "remote_upload_quota: 1GB", "by root at"} {
+	for _, want := range []string{"federation:", "mode: allowlist", "- boson.chat", "remote_upload_quota: 1GB", "moves_in: false", "by root at"} {
 		if !strings.Contains(string(b), want) {
 			t.Fatalf("file lacks %q:\n%s", want, b)
 		}
