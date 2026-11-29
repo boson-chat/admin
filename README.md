@@ -185,7 +185,11 @@ browser ──HTTPS──► Traefik ──► admin :8080  ── /api ──�
   sign in, so a change reaches each one at their next sign-in (auth needs
   `FILES_INTERNAL_URL`). These are `auth.federation.*` keys of the config
   file (`mode`, `allow`, `block`, `directory_url`, `remote_upload_quota`,
-  `remote_voice`; env defaults `FEDERATION_*`); without the file they save
+  `remote_voice`, `moves_in`, `moves_out`; env defaults `FEDERATION_*`). The
+  **Account moves** switches say whether accounts of other Boson servers may
+  be moved here and whether accounts here may move away (auth
+  docs/federation.md#account-moves; an auth that predates moves reads as both
+  on); without the file they save
   to auth's database (`PATCH /v1/admin/federation`; Reset sends `null`, back
   to the env value), and when auth answers `409 settings_managed` or can't
   store them the page shows them read-only with what to set. Permissions

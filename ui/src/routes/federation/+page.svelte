@@ -104,7 +104,9 @@
 		'block',
 		'directory_url',
 		'remote_upload_quota',
-		'remote_voice'
+		'remote_voice',
+		'moves_in',
+		'moves_out'
 	]);
 	function fieldOf(err: unknown): Field | null {
 		if (!(err instanceof ApiError)) return null;
@@ -460,6 +462,38 @@
 								bind:checked={draft.remote_voice}
 							/>
 							{@render source('remote_voice')}
+						</div>
+					</div>
+				</section>
+
+				<section class="group" aria-labelledby="fed-moves-h">
+					<div class="group-head">
+						<h2 id="fed-moves-h">Account moves</h2>
+						<p>
+							People can move their account between Boson servers: profile, settings, saved servers and
+							networks. Chat history doesn't move, and nicks and channels stay on the server they were
+							registered on. Moves only happen with servers the rules above trust; a move file needs no trust
+							between the servers.
+						</p>
+					</div>
+					<div class="card fields">
+						<div class="tgl">
+							<Toggle
+								label="Accounts can move here"
+								detail="People from other Boson servers can bring their account into an account on this server."
+								bind:checked={draft.moves_in}
+								disabled={!editable}
+							/>
+							{@render source('moves_in')}
+						</div>
+						<div class="tgl">
+							<Toggle
+								label="Accounts can move away"
+								detail="People here can move their account to another Boson server. Their account here then points to the new one."
+								bind:checked={draft.moves_out}
+								disabled={!editable}
+							/>
+							{@render source('moves_out')}
 						</div>
 					</div>
 				</section>
@@ -915,6 +949,10 @@
 		gap: var(--space-2);
 		padding-top: var(--space-4);
 		border-top: 1px solid var(--border-soft);
+	}
+	.tgl:first-child {
+		padding-top: 0;
+		border-top: 0;
 	}
 	.src {
 		display: inline;

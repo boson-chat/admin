@@ -391,6 +391,10 @@ var Keys = append([]Key{
 	{Key: KeyFederationDirectory, Kind: KindString, Perm: admin.PermSettingsManage, Services: []string{auth}, Env: "FEDERATION_DIRECTORY_URL", item: httpsURL},
 	{Key: KeyFederationUploadQuota, Kind: KindString, Perm: admin.PermSettingsManage, Services: []string{auth}, Env: "FEDERATION_REMOTE_UPLOAD_QUOTA", item: sizeBetween(0, MaxSize)},
 	{Key: KeyFederationRemoteVoice, Kind: KindBool, Perm: admin.PermSettingsManage, Services: []string{auth}, Env: "FEDERATION_REMOTE_VOICE"},
+	// Account moves (auth docs/federation.md#account-moves): in from other
+	// servers, out to them.
+	{Key: KeyFederationMovesIn, Kind: KindBool, Perm: admin.PermSettingsManage, Services: []string{auth}, Env: "FEDERATION_MOVES_IN"},
+	{Key: KeyFederationMovesOut, Kind: KindBool, Perm: admin.PermSettingsManage, Services: []string{auth}, Env: "FEDERATION_MOVES_OUT"},
 
 	// Branding (auth serves it at /v1/branding; the panel pushes it to the
 	// directory listing). Images are written by the Branding page's uploads.
@@ -412,6 +416,8 @@ const (
 	KeyFederationDirectory   = "auth.federation.directory_url"
 	KeyFederationUploadQuota = "auth.federation.remote_upload_quota"
 	KeyFederationRemoteVoice = "auth.federation.remote_voice"
+	KeyFederationMovesIn     = "auth.federation.moves_in"
+	KeyFederationMovesOut    = "auth.federation.moves_out"
 	// MaxFederationDomains bounds the allow and block lists (auth's limit).
 	MaxFederationDomains = 1000
 )

@@ -36,7 +36,7 @@ const DefaultDirectoryURL = "https://directory.boson.chat"
 // auth can't be asked.
 var Defaults = authapi.FederationSettings{
 	Mode: authapi.FederationDirectory, Allow: []string{}, Block: []string{},
-	DirectoryURL: DefaultDirectoryURL, RemoteVoice: true,
+	DirectoryURL: DefaultDirectoryURL, RemoteVoice: true, MovesIn: true, MovesOut: true,
 }
 
 // Field is one setting: its JSON name, config key and env var.
@@ -54,6 +54,8 @@ var Fields = []Field{
 	{"directory_url", stackconfig.KeyFederationDirectory, "FEDERATION_DIRECTORY_URL"},
 	{"remote_upload_quota", stackconfig.KeyFederationUploadQuota, "FEDERATION_REMOTE_UPLOAD_QUOTA"},
 	{"remote_voice", stackconfig.KeyFederationRemoteVoice, "FEDERATION_REMOTE_VOICE"},
+	{"moves_in", stackconfig.KeyFederationMovesIn, "FEDERATION_MOVES_IN"},
+	{"moves_out", stackconfig.KeyFederationMovesOut, "FEDERATION_MOVES_OUT"},
 }
 
 func fieldByName(name string) (Field, bool) {
@@ -295,6 +297,10 @@ func setField(st *authapi.FederationSettings, name string, x any) {
 		st.RemoteUploadQuota, _ = x.(string)
 	case "remote_voice":
 		st.RemoteVoice, _ = x.(bool)
+	case "moves_in":
+		st.MovesIn, _ = x.(bool)
+	case "moves_out":
+		st.MovesOut, _ = x.(bool)
 	}
 }
 
@@ -405,6 +411,12 @@ func apply(st authapi.FederationSettings, p authapi.FederationPatch) authapi.Fed
 	}
 	if p.RemoteVoice != nil {
 		st.RemoteVoice = *p.RemoteVoice
+	}
+	if p.MovesIn != nil {
+		st.MovesIn = *p.MovesIn
+	}
+	if p.MovesOut != nil {
+		st.MovesOut = *p.MovesOut
 	}
 	return st
 }
@@ -534,6 +546,14 @@ func patchValue(p authapi.FederationPatch, name string) (any, bool) {
 		if p.RemoteVoice != nil {
 			return *p.RemoteVoice, true
 		}
+	case "moves_in":
+		if p.MovesIn != nil {
+			return *p.MovesIn, true
+		}
+	case "moves_out":
+		if p.MovesOut != nil {
+			return *p.MovesOut, true
+		}
 	}
 	return nil, false
 }
@@ -564,6 +584,12 @@ func changes(a, b authapi.FederationSettings) []string {
 	str("remote_upload_quota", a.RemoteUploadQuota, b.RemoteUploadQuota)
 	if a.RemoteVoice != b.RemoteVoice {
 		out = append(out, "remote_voice: "+onOff(a.RemoteVoice)+" → "+onOff(b.RemoteVoice))
+	}
+	if a.MovesIn != b.MovesIn {
+		out = append(out, "moves_in: "+onOff(a.MovesIn)+" → "+onOff(b.MovesIn))
+	}
+	if a.MovesOut != b.MovesOut {
+		out = append(out, "moves_out: "+onOff(a.MovesOut)+" → "+onOff(b.MovesOut))
 	}
 	return out
 }

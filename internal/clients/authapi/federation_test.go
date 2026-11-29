@@ -2,6 +2,7 @@ package authapi
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -50,7 +51,8 @@ func TestFederationWireFormat(t *testing.T) {
 	ctx := context.Background()
 
 	st, err := c.FederationStatus(ctx, "t")
-	if err != nil || st.Mode != FederationDirectory || st.Block[0] != "spam.example" || !st.Editable || st.RemoteUsers != 4 || st.Sources["mode"] != "env" || !st.RemoteVoice || st.RemoteRole != "Remote" || st.UpdatedAt != nil {
+	if err != nil || st.Mode != FederationDirectory || st.Block[0] != "spam.example" || !st.Editable || st.RemoteUsers != 4 || st.Sources["mode"] != "env" || !st.RemoteVoice || st.RemoteRole != "Remote" || st.UpdatedAt != nil ||
+		!st.MovesIn || !st.MovesOut { // an auth that predates moves: on
 		t.Fatalf("status: %+v %v", st, err)
 	}
 	mode := FederationOpen
@@ -105,5 +107,24 @@ func TestRemoteUserPageNullCursor(t *testing.T) {
 	p, err := NewAuthClient(srv.URL, time.Second, nil).(*AuthClient).RemoteUsers(context.Background(), "t", RemoteUserQuery{})
 	if err != nil || p.NextCursor != "" || p.Users == nil {
 		t.Fatalf("%+v %v", p, err)
+	}
+}
+
+func TestFederationMovesDecode(t *testing.T) {
+	st, err := decodeStatus([]byte(`{"mode":"open","moves_in":false,"moves_out":true}`))
+	if err != nil || st.MovesIn || !st.MovesOut {
+		t.Fatalf("%+v %v", st, err)
+	}
+	st, err = decodeStatus([]byte(`{"mode":"open","moves_out":false}`))
+	if err != nil || !st.MovesIn || st.MovesOut {
+		t.Fatalf("%+v %v", st, err)
+	}
+	if _, err := decodeStatus([]byte(`[`)); err == nil {
+		t.Fatal("bad JSON accepted")
+	}
+	off := false
+	b, _ := json.Marshal(FederationPatch{MovesIn: &off})
+	if string(b) != `{"moves_in":false}` || (FederationPatch{MovesOut: &off}).Empty() {
+		t.Fatal(string(b))
 	}
 }
