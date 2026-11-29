@@ -72,6 +72,13 @@ export const configGroups: {
 		except: ['irc.channels', 'irc.channel_founder', 'irc.autojoin_guests']
 	},
 	{
+		id: 'webirc',
+		title: 'Web gateway',
+		detail:
+			'What the web client may connect to. It always reaches IRC ports (6660–6669, 6697, 7000, 7070, 9999) on public servers, and never internal addresses. Changes apply within seconds, without dropping anyone.',
+		prefix: ['webirc.']
+	},
+	{
 		id: 'auth',
 		title: 'Email and browser access',
 		detail:
@@ -155,6 +162,20 @@ export const keyLabels: Record<string, { label: string; detail?: string }> = {
 		label: 'Settings sync interval',
 		detail: 'Seconds between checks of auth’s channel and guest settings.'
 	},
+	'webirc.extra_ports': {
+		label: 'Extra ports',
+		detail:
+			'Other ports web users may connect to, like a bouncer’s 4353. One port or range (8000-8001) per line. Ports below 1024 and databases’, proxies’ and the Docker API’s ports are always refused.'
+	},
+	'webirc.upstream_allow': {
+		label: 'Only these servers',
+		detail:
+			'If set, web users can only reach these servers, like *.libera.chat. One per line. Empty = any public server.'
+	},
+	'webirc.upstream_deny': {
+		label: 'Never these servers',
+		detail: 'Servers web users can never reach, even if allowed above. One per line.'
+	},
 	'auth.smtp.host': { label: 'SMTP host' },
 	'auth.smtp.port': { label: 'SMTP port' },
 	'auth.smtp.from': { label: 'From address', detail: 'Like Boson <hi@example.com>.' },
@@ -184,5 +205,7 @@ export const serviceNames: Record<string, string> = {
 	ergo: 'IRC (Ergo)',
 	quicvoiced: 'Voice',
 	directory: 'Directory',
-	api: 'API'
+	api: 'API',
+	files: 'Files',
+	webircgateway: 'Web gateway'
 };

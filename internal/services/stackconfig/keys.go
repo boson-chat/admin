@@ -58,6 +58,8 @@ type Key struct {
 	Restart bool                         `json:"restart,omitempty"`
 	item    func(string) (string, error) // list item / string check; returns the cleaned value
 	intOK   func(int) error              // extra int check (after Min/Max)
+	// numbers: a list whose entries may be written as numbers (ports)
+	numbers bool
 }
 
 var (
@@ -249,6 +251,7 @@ const (
 )
 
 const (
+	gateway   = "webircgateway"
 	auth      = "auth"
 	ergo      = "ergo"
 	voice     = "quicvoiced"
@@ -330,6 +333,13 @@ var Keys = append([]Key{
 	{Key: "directory.main_peer_url", Kind: KindString, Perm: admin.PermDirectoryManage, Services: []string{dir}, Env: "DIRECTORY_MAIN_PEER", item: httpsURL},
 	{Key: "directory.sync_every", Kind: KindDuration, Min: 5 * 60, Max: 24 * 3600, Perm: admin.PermDirectoryManage, Services: []string{dir}},
 	{Key: "directory.peers", Kind: KindList, MaxItems: 20, Perm: admin.PermDirectoryManage, Services: []string{dir}, Env: "DIRECTORY_PEERS", item: httpsURL},
+
+	// The web gateway (the stack's webircgateway, docs/web.md): what the web
+	// client may connect to besides the IRC ports and the network's own
+	// server.
+	{Key: KeyWebIRCExtraPorts, Kind: KindList, MaxItems: 20, Perm: admin.PermServicesManage, Services: []string{gateway}, Env: "WEBIRC_EXTRA_PORTS", item: GatewayPorts, numbers: true},
+	{Key: KeyWebIRCUpstreamAllow, Kind: KindList, MaxItems: 50, Perm: admin.PermServicesManage, Services: []string{gateway}, Env: "WEBIRC_UPSTREAM_ALLOW", item: hostGlob},
+	{Key: KeyWebIRCUpstreamDeny, Kind: KindList, MaxItems: 50, Perm: admin.PermServicesManage, Services: []string{gateway}, Env: "WEBIRC_UPSTREAM_DENY", item: hostGlob},
 
 	{Key: KeyDirectoryRegistration, Kind: KindBool, Perm: admin.PermDirectoryManage, Services: []string{self}, Env: "DIRECTORY_REGISTRATION"},
 	{Key: KeyDirectoryHostname, Kind: KindString, Perm: admin.PermDirectoryManage, Services: []string{self}, Env: "DIRECTORY_HOSTNAME", item: Hostname},
@@ -588,6 +598,13 @@ func s3Region(s string) (string, error) {
 	return s, nil
 }
 
+// The web gateway's keys.
+const (
+	KeyWebIRCExtraPorts    = "webirc.extra_ports"
+	KeyWebIRCUpstreamAllow = "webirc.upstream_allow"
+	KeyWebIRCUpstreamDeny  = "webirc.upstream_deny"
+)
+
 // The admin panel's own keys.
 const (
 	KeyDirectoryRegistration = "admin.directory_registration"
@@ -741,6 +758,9 @@ func (k Key) Clean(v any) (any, error) {
 		out := make([]string, 0, len(items))
 		for i, it := range items {
 			s, ok := it.(string)
+			if !ok && k.numbers {
+				s, ok = wholeNumber(it)
+			}
 			if !ok {
 				return fail("entry %d must be text", i+1)
 			}
