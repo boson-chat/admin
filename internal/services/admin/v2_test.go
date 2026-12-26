@@ -2,6 +2,8 @@ package admin
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/boson-chat/admin/internal/apperr"
@@ -82,6 +84,64 @@ func TestProviders(t *testing.T) {
 	}
 	if err := svc.DeleteSSOProvider(ctx, s, p.ID); err != nil || len(f.Providers) != 0 {
 		t.Fatalf("delete: %v", err)
+	}
+}
+
+func TestProviderPasswordReset(t *testing.T) {
+	f, svc, _ := setup(t)
+	s := login(t, svc)
+	ctx := context.Background()
+	oidc := func(url string, params map[string]string) authapi.SSOProviderInput {
+		return authapi.SSOProviderInput{Slug: ptr("logto"), Kind: ptr("oidc"), DisplayName: ptr("Example ID"),
+			Config: &authapi.ProviderSettings{OIDC: &authapi.OIDCConfig{Issuer: "https://id.example/oidc", ClientID: "cid", ClientSecret: "s",
+				PasswordResetURL: url, PasswordResetParams: params}}}
+	}
+	many := map[string]string{}
+	for i := range 11 {
+		many[fmt.Sprintf("p%d", i)] = "x"
+	}
+	for _, bad := range []authapi.SSOProviderInput{
+		oidc("http://id.example/reset", nil),
+		oidc("ftp://id.example/reset", nil),
+		oidc("/reset", nil),
+		oidc("https://id.example/"+strings.Repeat("r", 1024), nil),
+		oidc("", map[string]string{"redirect_uri": "https://evil.example"}),
+		oidc("", map[string]string{"Scope": "openid"}),
+		oidc("", map[string]string{"code_challenge_method": "plain"}),
+		oidc("", map[string]string{"bad key": "x"}),
+		oidc("", map[string]string{"ui_locales": strings.Repeat("x", 257)}),
+		oidc("", many),
+		{Slug: ptr("okta"), Kind: ptr("saml"), DisplayName: ptr("Okta"), Config: &authapi.ProviderSettings{SAML: &authapi.SAMLConfig{
+			IDPMetadataURL: "https://id.example/md", PasswordResetURL: "javascript:alert(1)"}}},
+	} {
+		if _, err := svc.CreateSSOProvider(ctx, s, bad); err == nil {
+			t.Fatalf("accepted %+v", bad.Config)
+		}
+	}
+	p, err := svc.CreateSSOProvider(ctx, s, oidc(" https://id.example/forgot ", map[string]string{"first_screen": "reset_password", "prompt": "login"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o := f.Providers[0].Config.OIDC; o.PasswordResetURL != "https://id.example/forgot" || o.PasswordResetParams["first_screen"] != "reset_password" {
+		t.Fatalf("reset settings not kept: %+v", o)
+	}
+	// Loopback http is fine for development.
+	if _, err := svc.UpdateSSOProvider(ctx, s, p.ID, authapi.SSOProviderInput{Config: &authapi.ProviderSettings{OIDC: &authapi.OIDCConfig{
+		Issuer: "https://id.example/oidc", ClientID: "cid", PasswordResetURL: "http://localhost:3001/reset"}}}); err != nil {
+		t.Fatalf("loopback: %v", err)
+	}
+	if _, err := svc.CreateSSOProvider(ctx, s, authapi.SSOProviderInput{Slug: ptr("okta"), Kind: ptr("saml"), DisplayName: ptr("Okta"),
+		Config: &authapi.ProviderSettings{SAML: &authapi.SAMLConfig{IDPMetadataURL: "https://id.example/md", PasswordResetURL: "https://id.example/reset"}}}); err != nil {
+		t.Fatalf("saml reset url: %v", err)
+	}
+}
+
+// An SSO-only account's reset is refused by auth with a message naming the
+// provider; the panel passes it on as is.
+func TestSSOAccountResetMessage(t *testing.T) {
+	err := friendly(apperr.New(409, "sso_account", "ana signs in with Example ID; they reset their password there."))
+	if e, ok := apperr.As(err); !ok || e.Status != 409 || e.Code != "sso_account" || !strings.Contains(e.Message, "Example ID") {
+		t.Fatalf("sso_account: %v", err)
 	}
 }
 

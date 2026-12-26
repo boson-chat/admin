@@ -234,3 +234,29 @@ export function presetFor(kind: ProviderKind, issuerOrMetadata: string, slug: st
 	if (s.includes('microsoftonline') || s.includes('entra') || s.includes('azure')) return hit('entra');
 	return hit('saml');
 }
+
+/**
+ * Logto (OSS 1.15+) opens its reset-password screen for an authorization
+ * request with first_screen=reset_password.
+ */
+export const LOGTO_RESET_PARAM = { key: 'first_screen', value: 'reset_password' } as const;
+
+/** Whether a provider's password_reset_params have the Logto preset. */
+export function hasLogtoReset(params: Record<string, string> | undefined): boolean {
+	return params?.[LOGTO_RESET_PARAM.key] === LOGTO_RESET_PARAM.value;
+}
+
+/**
+ * password_reset_params with the Logto preset switched on or off. Other
+ * params are kept as they are; off removes first_screen only when it is
+ * the preset's value.
+ */
+export function withLogtoReset(
+	params: Record<string, string> | undefined,
+	on: boolean
+): Record<string, string> {
+	const out = { ...params };
+	if (on) out[LOGTO_RESET_PARAM.key] = LOGTO_RESET_PARAM.value;
+	else if (hasLogtoReset(out)) delete out[LOGTO_RESET_PARAM.key];
+	return out;
+}

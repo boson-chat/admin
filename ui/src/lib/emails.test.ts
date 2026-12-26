@@ -2,14 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { EMAIL_TEMPLATES, bodyKey, emailOk, insertAt, subjectKey, unknownVars } from './emails';
 
 describe('emails', () => {
-	it('lists the four templates with the contract’s variables', () => {
+	it('lists the templates with the contract’s variables', () => {
 		expect(EMAIL_TEMPLATES.map((t) => t.id)).toEqual([
 			'verification',
 			'password_reset',
 			'account_setup',
-			'invite'
+			'invite',
+			'sso_password_reset'
 		]);
 		expect(EMAIL_TEMPLATES.find((t) => t.id === 'invite')?.vars).toContain('inviter');
+		expect(EMAIL_TEMPLATES.find((t) => t.id === 'sso_password_reset')?.vars).toEqual([
+			'network',
+			'username',
+			'link',
+			'provider'
+		]);
 		expect(subjectKey('invite')).toBe('auth.email.templates.invite.subject');
 		expect(bodyKey('invite')).toBe('auth.email.templates.invite.body');
 	});

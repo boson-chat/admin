@@ -194,7 +194,7 @@ func multiline(max int) func(string) (string, error) {
 func color(s string) (string, error) { return theme.Color(s) }
 
 // EmailTemplates are the emails auth sends whose wording can be changed.
-var EmailTemplates = []string{"verification", "password_reset", "account_setup", "invite"}
+var EmailTemplates = []string{"verification", "password_reset", "account_setup", "invite", "sso_password_reset"}
 
 func emailKeys() []Key {
 	out := []Key{

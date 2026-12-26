@@ -77,6 +77,7 @@ describe('checkPlaceholders', () => {
 		expect(placeholdersFor('layout')).toContain('content');
 		expect(placeholdersFor('invite')).not.toContain('content');
 		expect(placeholdersFor('invite')).toContain('logo_url');
+		expect(checkPlaceholders('<a href="{{link}}">{{provider}}</a>', 'sso_password_reset')).toEqual([]);
 	});
 });
 

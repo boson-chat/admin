@@ -301,14 +301,19 @@ const defaults = {
 	verification: ['Confirm your email for {{network}}', 'Hi {{username}},\n\nConfirm your address: {{link}}'],
 	password_reset: ['Reset your {{network}} password', 'Hi {{username}},\n\nReset it here: {{link}}'],
 	account_setup: ['Set up your {{network}} account', 'Hi {{username}},\n\nChoose a password: {{link}}'],
-	invite: ['{{inviter}} invited you to {{network}}', 'Hi,\n\n{{inviter}} invited you: {{link}}']
+	invite: ['{{inviter}} invited you to {{network}}', 'Hi,\n\n{{inviter}} invited you: {{link}}'],
+	sso_password_reset: [
+		'Reset your {{network}} password',
+		'Hi {{username}},\n\nYou sign in with {{provider}}; reset your password there: {{link}}'
+	]
 };
 const vars = {
 	network: 'Example Chat',
 	username: 'alice',
 	inviter: 'bob',
 	link: 'https://chat.example.com/verify?token=example',
-	expires: '24 hours'
+	expires: '24 hours',
+	provider: 'Example ID'
 };
 const fillVars = (s) => s.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (m, k) => vars[k] ?? m);
 
@@ -357,6 +362,7 @@ const KNOWN = [
 	'username',
 	'inviter',
 	'expires',
+	'provider',
 	'link',
 	'logo_url',
 	'accent',

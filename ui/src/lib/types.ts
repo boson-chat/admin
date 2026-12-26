@@ -214,6 +214,10 @@ export interface OIDCConfig {
 	username_claim?: string;
 	email_claim?: string;
 	display_name_claim?: string;
+	/** Newer auth: the provider's own reset-password page, emailed to people without a boson password. */
+	password_reset_url?: string;
+	/** Newer auth: extra authorization-request params for the “reset password” sign-in only. */
+	password_reset_params?: Record<string, string>;
 }
 
 export interface SAMLConfig {
@@ -223,6 +227,8 @@ export interface SAMLConfig {
 	attribute_map: { email?: string; username?: string; display_name?: string };
 	name_id_format?: string;
 	sign_requests?: boolean;
+	/** Newer auth: the IdP's own reset-password page. */
+	password_reset_url?: string;
 }
 
 export type ProviderKind = 'oidc' | 'saml';

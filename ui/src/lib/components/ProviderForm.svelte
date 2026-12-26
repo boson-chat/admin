@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { api } from '$lib/api';
 	import { toasts, errorText } from '$lib/toasts.svelte';
-	import { presets, slugify, type Preset } from '$lib/sso';
+	import { LOGTO_RESET_PARAM, hasLogtoReset, presets, slugify, withLogtoReset, type Preset } from '$lib/sso';
 	import type { SSOProvider } from '$lib/types';
 	import Dropdown from './Dropdown.svelte';
 	import Toggle from './Toggle.svelte';
@@ -58,6 +58,16 @@
 	let nameIdFormat = $state(nameIdFormats[sm?.name_id_format ?? ''] ?? sm?.name_id_format ?? '');
 	let signRequests = $state(sm?.sign_requests ?? false);
 
+	// Password reset for people who only sign in here (no boson password).
+	let resetURL = $state(o?.password_reset_url ?? sm?.password_reset_url ?? '');
+	// Kept as loaded so params the form has no field for survive a save.
+	const resetParams0 = o?.password_reset_params ?? {};
+	let logtoReset = $state(hasLogtoReset(resetParams0));
+	let resetParams = $derived(withLogtoReset(resetParams0, logtoReset));
+	let otherResetParams = $derived(
+		Object.entries(resetParams).filter(([k]) => !(logtoReset && k === LOGTO_RESET_PARAM.key))
+	);
+
 	let busy = $state(false);
 	let formError = $state('');
 
@@ -86,7 +96,9 @@
 							scopes: scopes.split(/[\s,]+/).filter(Boolean),
 							...(usernameClaim.trim() ? { username_claim: usernameClaim.trim() } : {}),
 							...(emailClaim.trim() ? { email_claim: emailClaim.trim() } : {}),
-							...(nameClaim.trim() ? { display_name_claim: nameClaim.trim() } : {})
+							...(nameClaim.trim() ? { display_name_claim: nameClaim.trim() } : {}),
+							...(resetURL.trim() ? { password_reset_url: resetURL.trim() } : {}),
+							password_reset_params: resetParams
 						}
 					}
 				: {
@@ -97,6 +109,7 @@
 							...(entityID.trim() ? { entity_id: entityID.trim() } : {}),
 							...(nameIdFormat.trim() ? { name_id_format: nameIdFormat.trim() } : {}),
 							sign_requests: signRequests,
+							...(resetURL.trim() ? { password_reset_url: resetURL.trim() } : {}),
 							attribute_map: {
 								email: attrEmail.trim() || undefined,
 								username: attrUser.trim() || undefined,
@@ -368,6 +381,43 @@
 		</section>
 	{/if}
 
+	<section class="block" aria-labelledby="reset-{uid}">
+		<h2 id="reset-{uid}">Password reset</h2>
+		<p class="hint">
+			People who only sign in with {displayName || 'this provider'} have no boson password to reset. When they ask
+			for a reset, boson emails them a link to {displayName || 'the provider'} instead.
+		</p>
+		<label class="field">
+			<span>Reset page URL</span>
+			<input
+				type="text"
+				inputmode="url"
+				bind:value={resetURL}
+				maxlength="1024"
+				placeholder="https://id.example/forgot-password"
+				spellcheck="false"
+			/>
+			<small
+				>{kind === 'oidc'
+					? 'Optional: the provider’s own reset-password page. Leaving it empty sends people through the provider’s sign-in page, where they can use its “forgot password” and come back to boson signed in.'
+					: 'Optional: the provider’s own reset-password page. Without one, the email only tells people to reset their password with the provider, with no link.'}</small
+			>
+		</label>
+		{#if kind === 'oidc'}
+			<Toggle
+				label="Logto: open the provider’s reset-password screen"
+				detail="That sign-in starts on Logto’s reset-password screen instead of its sign-in form (first_screen=reset_password, Logto 1.15 or newer). Only used while the reset page URL is empty."
+				bind:checked={logtoReset}
+			/>
+			{#if otherResetParams.length}
+				<p class="hint">
+					Also sent with that sign-in, kept as they are:
+					{#each otherResetParams as [k, v], i (k)}{i ? ', ' : ''}<code>{k}={v}</code>{/each}.
+				</p>
+			{/if}
+		{/if}
+	</section>
+
 	<section class="block toggles" aria-label="Accounts">
 		<Toggle
 			label="Create accounts on first sign-in"
@@ -567,6 +617,15 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius-sm);
 		background: var(--surface);
+	}
+	.hint {
+		color: var(--fg-2);
+		font-size: var(--text-sm);
+		max-width: 72ch;
+	}
+	.hint code {
+		font-family: var(--font-mono);
+		font-size: var(--text-xs);
 	}
 	.ferr {
 		color: var(--danger-text);
