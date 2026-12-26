@@ -152,6 +152,13 @@ type OIDCConfig struct {
 	UsernameClaim    string   `json:"username_claim,omitempty"`
 	EmailClaim       string   `json:"email_claim,omitempty"`
 	DisplayNameClaim string   `json:"display_name_claim,omitempty"`
+	// PasswordResetURL is the provider's own reset-password page, emailed
+	// to people without a boson password who ask for a reset. Empty: they
+	// get a sign-in link through the provider instead.
+	PasswordResetURL string `json:"password_reset_url,omitempty"`
+	// PasswordResetParams are extra authorization-request parameters for
+	// that "reset password" sign-in only (e.g. Logto's first_screen).
+	PasswordResetParams map[string]string `json:"password_reset_params,omitempty"`
 }
 
 // SAMLAttributeMap names the IdP attributes boson reads.
@@ -170,6 +177,9 @@ type SAMLConfig struct {
 	// NameIDFormat: persistent | email | unspecified | a URN; empty = the IdP's default.
 	NameIDFormat string `json:"name_id_format,omitempty"`
 	SignRequests bool   `json:"sign_requests,omitempty"`
+	// PasswordResetURL is the IdP's own reset-password page (see
+	// OIDCConfig). Empty: the reset email only names the provider.
+	PasswordResetURL string `json:"password_reset_url,omitempty"`
 }
 
 // ProviderSettings holds the kind-specific config. The panel's own API
@@ -289,12 +299,19 @@ func wireConfig(c *ProviderSettings, update bool) map[string]any {
 		opt("username_claim", o.UsernameClaim)
 		opt("email_claim", o.EmailClaim)
 		opt("display_name_claim", o.DisplayNameClaim)
+		opt("password_reset_url", o.PasswordResetURL)
+		if len(o.PasswordResetParams) > 0 {
+			m["password_reset_params"] = o.PasswordResetParams
+		} else if update {
+			m["password_reset_params"] = nil
+		}
 	}
 	if sm := c.SAML; sm != nil {
 		opt("idp_metadata_url", sm.IDPMetadataURL)
 		opt("idp_metadata_xml", sm.IDPMetadataXML)
 		opt("entity_id", sm.EntityID)
 		opt("name_id_format", sm.NameIDFormat)
+		opt("password_reset_url", sm.PasswordResetURL)
 		m["attribute_map"] = sm.AttributeMap
 		m["sign_requests"] = sm.SignRequests
 	}

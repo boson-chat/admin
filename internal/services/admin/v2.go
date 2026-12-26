@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/mail"
 	"net/url"
 	"regexp"
@@ -87,6 +88,63 @@ func httpsURL(v, name string) error {
 	return nil
 }
 
+// resetURL trims and checks a provider's password_reset_url: empty, or an
+// absolute https URL of at most 1024 characters (http only on loopback, for
+// development). The auth service checks again.
+func resetURL(v *string) error {
+	*v = strings.TrimSpace(*v)
+	if *v == "" {
+		return nil
+	}
+	const msg = "the reset page URL must be an https:// URL"
+	if len(*v) > 1024 {
+		return apperr.Invalid("the reset page URL must be at most 1024 characters")
+	}
+	u, err := url.Parse(*v)
+	if err != nil || u.Host == "" {
+		return apperr.Invalid(msg)
+	}
+	switch u.Scheme {
+	case "https":
+	case "http":
+		h := u.Hostname()
+		if ip := net.ParseIP(h); h != "localhost" && (ip == nil || !ip.IsLoopback()) {
+			return apperr.Invalid(msg)
+		}
+	default:
+		return apperr.Invalid(msg)
+	}
+	return nil
+}
+
+// resetParamRe is the auth service's rule for password_reset_params keys.
+var resetParamRe = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
+
+// reservedResetParams are the OIDC protocol parameters boson sets itself;
+// the auth service refuses them in password_reset_params.
+var reservedResetParams = []string{"client_id", "client_secret", "redirect_uri", "state", "nonce",
+	"response_type", "response_mode", "scope", "request", "request_uri", "claims", "id_token_hint", "registration"}
+
+// resetParams checks a provider's password_reset_params: at most 10
+// string pairs, none of them a protocol parameter.
+func resetParams(p map[string]string) error {
+	if len(p) > 10 {
+		return apperr.Invalid("at most 10 password reset parameters")
+	}
+	for k, v := range p {
+		if !resetParamRe.MatchString(k) {
+			return apperr.Invalid("password reset parameter names are 1–64 letters, digits, dots, dashes or underscores")
+		}
+		if lk := strings.ToLower(k); slices.Contains(reservedResetParams, lk) || strings.HasPrefix(lk, "code_challenge") {
+			return apperr.Invalid(k + " is set by boson itself and can't be a password reset parameter")
+		}
+		if len(v) > 256 {
+			return apperr.Invalid("password reset parameter " + k + " is over 256 characters")
+		}
+	}
+	return nil
+}
+
 // validateProvider checks a create (full) or patch (partial) input.
 func validateProvider(in *authapi.SSOProviderInput, create bool) error {
 	if in.Slug != nil {
@@ -144,6 +202,12 @@ func validateProvider(in *authapi.SSOProviderInput, create bool) error {
 			scopes = append([]string{"openid"}, scopes...)
 		}
 		o.Scopes = scopes
+		if err := resetURL(&o.PasswordResetURL); err != nil {
+			return err
+		}
+		if err := resetParams(o.PasswordResetParams); err != nil {
+			return err
+		}
 	}
 	if sm := in.Config.SAML; sm != nil {
 		if kind == authapi.KindOIDC {
@@ -163,6 +227,9 @@ func validateProvider(in *authapi.SSOProviderInput, create bool) error {
 			return apperr.Invalid("the pasted metadata isn't SAML metadata (no EntityDescriptor)")
 		case len(sm.IDPMetadataXML) > 48<<10:
 			return apperr.Invalid("the pasted metadata is over 48 KB; use its URL instead")
+		}
+		if err := resetURL(&sm.PasswordResetURL); err != nil {
+			return err
 		}
 	}
 	if create && in.Config.OIDC == nil && in.Config.SAML == nil {

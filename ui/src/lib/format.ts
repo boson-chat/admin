@@ -99,6 +99,7 @@ const eventNames: Record<string, string> = {
 	refresh_token_reuse: 'Refresh token reused (session revoked)',
 	password_reset_requested: 'Requested password reset',
 	password_reset: 'Reset password',
+	password_reset_sso: 'Requested password reset (sent to their sign-in provider)',
 	password_changed: 'Changed password',
 	session_revoked: 'Revoked a session',
 	internal_verify_password: 'IRC password check',

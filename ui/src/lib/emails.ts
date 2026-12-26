@@ -23,6 +23,13 @@ export const EMAIL_TEMPLATES = [
 		label: 'Invite',
 		detail: 'Sent with an invite code when registration is invite only.',
 		vars: ['network', 'inviter', 'link', 'expires']
+	},
+	{
+		id: 'sso_password_reset',
+		label: 'SSO password reset',
+		detail:
+			'Sent instead of a reset link when someone who only signs in with a sign-in provider asks to reset their password. The link goes to the provider; it is empty for a SAML provider without a reset page, so word the email to make sense without it.',
+		vars: ['network', 'username', 'link', 'provider']
 	}
 ] as const;
 
@@ -33,7 +40,8 @@ export const VAR_HELP: Record<string, string> = {
 	username: 'The account’s username',
 	link: 'The link to click',
 	expires: 'How long the link works, like “24 hours”',
-	inviter: 'Who sent the invite'
+	inviter: 'Who sent the invite',
+	provider: 'The sign-in provider’s name, like “Google”'
 };
 
 export const MAX_SUBJECT = 200;

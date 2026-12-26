@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { presetFor, slugify } from './sso';
+import { hasLogtoReset, presetFor, slugify, withLogtoReset } from './sso';
 
 describe('slugify', () => {
 	it('makes URL-safe slugs', () => {
@@ -19,5 +19,25 @@ describe('presetFor', () => {
 			'entra'
 		);
 		expect(presetFor('oidc', 'https://idp.example.com', 'idp').id).toBe('oidc');
+	});
+});
+
+describe('Logto reset preset', () => {
+	it('adds and removes first_screen=reset_password, keeping other params', () => {
+		expect(hasLogtoReset(undefined)).toBe(false);
+		const on = withLogtoReset({ ui_locales: 'de' }, true);
+		expect(on).toEqual({ ui_locales: 'de', first_screen: 'reset_password' });
+		expect(hasLogtoReset(on)).toBe(true);
+		expect(withLogtoReset(on, false)).toEqual({ ui_locales: 'de' });
+		expect(withLogtoReset(undefined, false)).toEqual({});
+	});
+	it('leaves a different first_screen alone when off', () => {
+		expect(withLogtoReset({ first_screen: 'register' }, false)).toEqual({ first_screen: 'register' });
+		expect(hasLogtoReset({ first_screen: 'register' })).toBe(false);
+	});
+	it('doesn’t change the params it was given', () => {
+		const p = { first_screen: 'reset_password' };
+		withLogtoReset(p, false);
+		expect(p).toEqual({ first_screen: 'reset_password' });
 	});
 });

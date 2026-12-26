@@ -66,7 +66,7 @@ func TestV2WireFormat(t *testing.T) {
 		case "PATCH /v1/admin/settings":
 			_, _ = w.Write([]byte(`{"registration":"closed","require_email_verification":true,"channel_creation":"admins","voice_channel_creation":"founders","updated_at":"2026-11-13T10:00:00Z","updated_by":"usr_1"}`))
 		case "GET /v1/admin/sso/providers":
-			_, _ = w.Write([]byte(`{"providers":[{"id":"idp_1","slug":"google","kind":"oidc","display_name":"Google","enabled":true,"config":{"issuer":"https://accounts.google.com","client_id":"cid","has_client_secret":true,"scopes":["openid","email"]},"has_client_secret":true,"redirect_uri":"https://auth.example.com/v1/sso/google/callback"},{"id":"idp_2","slug":"okta","kind":"saml","display_name":"Okta","config":{"idp_metadata_url":"https://o.example/md","attribute_map":{"email":"email"},"sign_requests":true},"sp_certificate":"PEM"}]}`))
+			_, _ = w.Write([]byte(`{"providers":[{"id":"idp_1","slug":"google","kind":"oidc","display_name":"Google","enabled":true,"config":{"issuer":"https://accounts.google.com","client_id":"cid","has_client_secret":true,"scopes":["openid","email"],"password_reset_params":{"first_screen":"reset_password"}},"has_client_secret":true,"redirect_uri":"https://auth.example.com/v1/sso/google/callback"},{"id":"idp_2","slug":"okta","kind":"saml","display_name":"Okta","config":{"idp_metadata_url":"https://o.example/md","attribute_map":{"email":"email"},"sign_requests":true,"password_reset_url":"https://o.example/reset"},"sp_certificate":"PEM"}]}`))
 		case "POST /v1/admin/sso/providers/idp_1/test":
 			_, _ = w.Write([]byte(`{"ok":false,"details":"issuer unreachable"}`))
 		case "GET /v1/admin/users/usr_1":
@@ -101,6 +101,12 @@ func TestV2WireFormat(t *testing.T) {
 	if sm := list[1].Config.SAML; sm == nil || !sm.SignRequests || sm.AttributeMap.Email != "email" || list[1].SPCertificate != "PEM" {
 		t.Fatalf("saml provider: %+v", list[1])
 	}
+	if o := list[0].Config.OIDC; o.PasswordResetParams["first_screen"] != "reset_password" || o.PasswordResetURL != "" {
+		t.Fatalf("oidc reset settings: %+v", o)
+	}
+	if sm := list[1].Config.SAML; sm.PasswordResetURL != "https://o.example/reset" {
+		t.Fatalf("saml reset url: %+v", sm)
+	}
 	res, err := c.TestSSOProvider(ctx, "t", "idp_1")
 	if err != nil || res.OK || string(res.Details) != `"issuer unreachable"` {
 		t.Fatalf("test: %v %+v", err, res)
@@ -127,12 +133,27 @@ func TestV2WireFormat(t *testing.T) {
 	}
 	in.Config.OIDC.ClientSecret = ""
 	b, _ = json.Marshal(in.wire(true))
-	if string(b) != `{"config":{"client_id":"c","display_name_claim":null,"email_claim":null,"issuer":"i","scopes":null,"username_claim":null}}` {
+	if string(b) != `{"config":{"client_id":"c","display_name_claim":null,"email_claim":null,"issuer":"i","password_reset_params":null,"password_reset_url":null,"scopes":null,"username_claim":null}}` {
 		t.Fatalf("patch body: %s", b)
 	}
 	b, _ = json.Marshal(SSOProviderInput{Config: &ProviderSettings{SAML: &SAMLConfig{IDPMetadataXML: "<x/>"}}}.wire(true))
-	if string(b) != `{"config":{"attribute_map":{},"entity_id":null,"idp_metadata_url":null,"idp_metadata_xml":"\u003cx/\u003e","name_id_format":null,"sign_requests":false}}` {
+	if string(b) != `{"config":{"attribute_map":{},"entity_id":null,"idp_metadata_url":null,"idp_metadata_xml":"\u003cx/\u003e","name_id_format":null,"password_reset_url":null,"sign_requests":false}}` {
 		t.Fatalf("saml patch body: %s", b)
+	}
+	// Password reset settings: sent when set; on create empty ones stay out.
+	in.Config.OIDC.PasswordResetURL = "https://id.example/reset"
+	in.Config.OIDC.PasswordResetParams = map[string]string{"first_screen": "reset_password"}
+	b, _ = json.Marshal(in.wire(true))
+	if !strings.Contains(string(b), `"password_reset_params":{"first_screen":"reset_password"},"password_reset_url":"https://id.example/reset"`) {
+		t.Fatalf("reset patch body: %s", b)
+	}
+	in.Config.OIDC.PasswordResetURL, in.Config.OIDC.PasswordResetParams = "", map[string]string{}
+	if b, _ = json.Marshal(in.wire(false)); strings.Contains(string(b), "password_reset") {
+		t.Fatalf("create body with empty reset settings: %s", b)
+	}
+	b, _ = json.Marshal(SSOProviderInput{Config: &ProviderSettings{SAML: &SAMLConfig{IDPMetadataURL: "https://id.example/md", PasswordResetURL: "https://id.example/reset"}}}.wire(false))
+	if !strings.Contains(string(b), `"password_reset_url":"https://id.example/reset"`) {
+		t.Fatalf("saml create body: %s", b)
 	}
 }
 

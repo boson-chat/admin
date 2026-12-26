@@ -215,7 +215,10 @@ browser ──HTTPS──► Traefik ──► admin :8080  ── /api ──�
 - **Sign-in providers:** add, edit, test, switch on/off and remove OpenID
   Connect and SAML providers, with the callback / ACS / SP metadata URLs to
   copy and setup steps for Google, Authentik, Zitadel, Keycloak, Okta and
-  Microsoft Entra ID. Client secrets are write-only.
+  Microsoft Entra ID. Client secrets are write-only. Each provider can name
+  its own reset-password page (and, for OIDC, switch on Logto's
+  reset-password screen): people who only sign in with it get a link there
+  when they ask for a password reset (newer auth).
 
 Every page needs a permission (see "Permissions" below): the navigation
 only lists the pages your roles allow, and the BFF refuses the rest.
@@ -910,7 +913,7 @@ running auth service and Dex, not only against fakes; rerun with
 | `POST /v1/admin/users/{id}/password-reset`, `…/verification` → 202 | 1.3.0 | Emails. `400 no_email`, `409 already_verified`, `409 account_disabled` (and `409 username_taken` / `email_taken` / `slug_taken`) get panel wording |
 | `GET /v1/admin/audit?event=&actor=&target=&since=&until=&cursor=&limit=` → `{entries[{…, actor_user_id, actor_username, target_user_id, target_username}], next_cursor}` | 1.3.0 | Audit paging. `event` is an exact name or a comma list; the panel expands its `admin_*`-style groups into names. `next_cursor` is always present (`null` at the end), which is how the panel tells it from 1.2 |
 | `GET /v1/admin/users/{id}` → `{user, identities[{id, provider_id, provider_slug, provider_kind, provider_display_name, subject, email, created_at, last_login_at}], has_password}` | 1.4.0 | Linked sign-ins, "SSO only" |
-| `GET/POST /v1/admin/sso/providers`, `GET/PATCH/DELETE …/{id}`, `POST …/{id}/test` → `{ok, details{…}}` | 1.4.0 | Sign-in providers. `config` is one flat object per kind (OIDC: `issuer, client_id, client_secret (write-only), scopes, username_claim, email_claim, display_name_claim`; SAML: `idp_metadata_url \| idp_metadata_xml, entity_id, attribute_map, name_id_format, sign_requests`); the panel's own API nests it as `{oidc}` / `{saml}`. PATCH merges key by key: the panel omits `client_secret` to keep it and sends cleared optional keys as `null`. Responses carry `has_client_secret`, `start_url`, `redirect_uri` (OIDC), `acs_url`, `sp_metadata_url`, `sp_entity_id`, `sp_certificate` (SAML). Deleting a provider deletes its linked identities |
+| `GET/POST /v1/admin/sso/providers`, `GET/PATCH/DELETE …/{id}`, `POST …/{id}/test` → `{ok, details{…}}` | 1.4.0 | Sign-in providers. `config` is one flat object per kind (OIDC: `issuer, client_id, client_secret (write-only), scopes, username_claim, email_claim, display_name_claim, password_reset_url, password_reset_params`; SAML: `idp_metadata_url \| idp_metadata_xml, entity_id, attribute_map, name_id_format, sign_requests, password_reset_url`; the `password_reset_*` keys need a newer auth); the panel's own API nests it as `{oidc}` / `{saml}`. PATCH merges key by key: the panel omits `client_secret` to keep it and sends cleared optional keys as `null`. Responses carry `has_client_secret`, `start_url`, `redirect_uri` (OIDC), `acs_url`, `sp_metadata_url`, `sp_entity_id`, `sp_certificate` (SAML). Deleting a provider deletes its linked identities |
 
 **auth 1.5.0: roles and permissions** ([docs/roles.md](https://github.com/boson-chat/auth/blob/main/docs/roles.md)).
 Checked against a local auth built from the roles branch:
