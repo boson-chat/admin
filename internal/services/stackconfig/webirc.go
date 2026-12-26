@@ -10,13 +10,15 @@ import (
 
 // The web gateway's port rules, as the stack's webircgateway enforces them
 // (images/webircgateway/src/zz_boson_policy.go): the IRC ports are always
-// open; others may be added, except system ports and well-known services'
-// ports, which would make the gateway a spam relay or a scanner. The panel
+// open; others may be added (or all of them, webirc.any_port), except
+// system ports and well-known services' ports, which would make the gateway
+// a spam relay or a scanner. The panel
 // refuses them up front so a save never puts the gateway on its last good
 // settings.
 
-// gatewayIRCPorts are open without being listed.
-var gatewayIRCPorts = [][2]int{{6660, 6669}, {6697, 6697}, {7000, 7000}, {7070, 7070}, {9999, 9999}}
+// gatewayIRCPorts are open without being listed: IRC's and evrd's (the
+// bouncer's) 4353.
+var gatewayIRCPorts = [][2]int{{4353, 4353}, {6660, 6669}, {6697, 6697}, {7000, 7000}, {7070, 7070}, {9999, 9999}}
 
 // GatewayForbiddenPorts are never opened (besides everything below 1024).
 var GatewayForbiddenPorts = map[int]string{

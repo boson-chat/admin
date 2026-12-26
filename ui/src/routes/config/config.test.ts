@@ -7,6 +7,7 @@ const api = vi.hoisted(() => vi.fn());
 vi.mock('$lib/api', () => ({ api, isUnsupported: () => false }));
 
 import Page from './+page.svelte';
+import { stackConfig } from '$lib/stackconfig.svelte';
 
 const key = (k: Partial<ConfigKey> & { key: string; kind: ConfigKey['kind'] }): ConfigKey => ({
 	perm: 'directory.manage',
@@ -98,7 +99,12 @@ function serve(v: ConfigView) {
 }
 
 describe('stack config page', () => {
-	beforeEach(() => api.mockReset());
+	beforeEach(() => {
+		api.mockReset();
+		// The page shares the panel's config state: start each test without
+		// the last one's view, which it would show before loading its own.
+		stackConfig.view = null;
+	});
 
 	it('shows where values come from and saves only changed keys with If-Match', async () => {
 		serve(view());
@@ -218,6 +224,64 @@ describe('stack config page', () => {
 			},
 			{ 'If-Match': '"v1"' }
 		);
+	});
+
+	it('turns on any port for the web gateway and says extra ports aren’t needed then', async () => {
+		const v = view();
+		const gw = { perm: 'services.manage', services: ['webircgateway'] };
+		v.keys = [
+			...v.keys,
+			key({
+				key: 'webirc.extra_ports',
+				kind: 'list',
+				...gw,
+				set: true,
+				line: 8,
+				value: ['16667'],
+				env: 'WEBIRC_EXTRA_PORTS'
+			}),
+			key({
+				key: 'webirc.any_port',
+				kind: 'bool',
+				...gw,
+				set: true,
+				line: 9,
+				value: false,
+				env: 'WEBIRC_ANY_PORT'
+			})
+		];
+		serve(v);
+		const user = userEvent.setup();
+		render(Page);
+		const section = (await screen.findByRole('heading', { name: 'Web gateway' })).closest(
+			'section'
+		) as HTMLElement;
+		const g = within(section);
+		expect(g.getByText('Allow any port')).toBeTruthy();
+		expect(g.getByText(/System ports \(below 1024\) are never allowed/)).toBeTruthy();
+		const ports = g.getByRole('textbox', { name: 'Extra ports' }) as HTMLTextAreaElement;
+		expect(g.queryByText(/Not needed while Allow any port is on/)).toBeNull();
+
+		const toggle = g.getByRole('switch') as HTMLInputElement;
+		expect(toggle.checked).toBe(false);
+		await user.click(toggle);
+		expect(toggle.checked).toBe(true);
+		// The extra ports stay editable and kept, marked as not needed.
+		const note = g.getByText(/Not needed while Allow any port is on/);
+		expect(ports.disabled).toBe(false);
+		expect(ports.value).toBe('16667');
+		expect(ports.getAttribute('aria-describedby')).toContain(note.id);
+
+		await user.click(g.getByRole('button', { name: 'Save changes' }));
+		expect(api).toHaveBeenCalledWith(
+			'PATCH',
+			'/config',
+			{ set: { 'webirc.any_port': true } },
+			{ 'If-Match': '"v1"' }
+		);
+		// Off again: the note goes.
+		await user.click(g.getByRole('switch'));
+		expect(g.queryByText(/Not needed while Allow any port is on/)).toBeNull();
 	});
 
 	it('explains the file isn’t set up', async () => {

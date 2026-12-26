@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api } from '$lib/api';
 	import { toasts, errorText } from '$lib/toasts.svelte';
-	import { stackConfig, configGroups, label } from '$lib/stackconfig.svelte';
+	import { stackConfig, configGroups, label, supersededBy } from '$lib/stackconfig.svelte';
 	import type { ConfigKey, ConfigRaw, ConfigValue, ConfigView } from '$lib/types';
 	import ConfigField from '$lib/components/ConfigField.svelte';
 	import ConfigStatus from '$lib/components/ConfigStatus.svelte';
@@ -48,6 +48,11 @@
 				}))
 			: []
 	);
+	// A note for a key another key's draft makes moot (supersededBy).
+	function mootNote(key: string) {
+		const s = supersededBy[key];
+		return s && same(drafts[s.key], s.value) ? s.note : '';
+	}
 	function dirtyKeys(keys: ConfigKey[]) {
 		return keys.filter((k) => drafts[k.key] !== undefined && !same(drafts[k.key], base(k)));
 	}
@@ -264,6 +269,7 @@
 						{k}
 						bind:value={drafts[k.key]}
 						error={fieldErrors[k.key]}
+						note={mootNote(k.key)}
 						resetting={resetting === k.key}
 						onreset={() => reset(k)}
 					/>

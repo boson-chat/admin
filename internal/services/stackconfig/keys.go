@@ -336,8 +336,10 @@ var Keys = append([]Key{
 
 	// The web gateway (the stack's webircgateway, docs/web.md): what the web
 	// client may connect to besides the IRC ports and the network's own
-	// server.
+	// server. any_port opens every port from 1024 up but well-known
+	// services' (GatewayForbiddenPorts); system ports never.
 	{Key: KeyWebIRCExtraPorts, Kind: KindList, MaxItems: 20, Perm: admin.PermServicesManage, Services: []string{gateway}, Env: "WEBIRC_EXTRA_PORTS", item: GatewayPorts, numbers: true},
+	{Key: KeyWebIRCAnyPort, Kind: KindBool, Perm: admin.PermServicesManage, Services: []string{gateway}, Env: "WEBIRC_ANY_PORT"},
 	{Key: KeyWebIRCUpstreamAllow, Kind: KindList, MaxItems: 50, Perm: admin.PermServicesManage, Services: []string{gateway}, Env: "WEBIRC_UPSTREAM_ALLOW", item: hostGlob},
 	{Key: KeyWebIRCUpstreamDeny, Kind: KindList, MaxItems: 50, Perm: admin.PermServicesManage, Services: []string{gateway}, Env: "WEBIRC_UPSTREAM_DENY", item: hostGlob},
 
@@ -607,6 +609,7 @@ func s3Region(s string) (string, error) {
 // The web gateway's keys.
 const (
 	KeyWebIRCExtraPorts    = "webirc.extra_ports"
+	KeyWebIRCAnyPort       = "webirc.any_port"
 	KeyWebIRCUpstreamAllow = "webirc.upstream_allow"
 	KeyWebIRCUpstreamDeny  = "webirc.upstream_deny"
 )

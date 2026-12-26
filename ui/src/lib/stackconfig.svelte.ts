@@ -1,5 +1,5 @@
 import { api } from './api';
-import type { ConfigChange, ConfigKey, ConfigServiceStatus, ConfigView } from './types';
+import type { ConfigChange, ConfigKey, ConfigServiceStatus, ConfigValue, ConfigView } from './types';
 
 /**
  * The stack config file as the panel last saw it, shared by the Stack
@@ -75,7 +75,7 @@ export const configGroups: {
 		id: 'webirc',
 		title: 'Web gateway',
 		detail:
-			'What the web client may connect to. It always reaches IRC ports (6660–6669, 6697, 7000, 7070, 9999) on public servers, and never internal addresses. Changes apply within seconds, without dropping anyone.',
+			'What the web client may connect to. It always reaches IRC ports (6660–6669, 6697, 7000, 7070, 9999) and evrd’s 4353 on public servers, and never internal addresses. Changes apply within seconds, without dropping anyone.',
 		prefix: ['webirc.']
 	},
 	{
@@ -86,6 +86,19 @@ export const configGroups: {
 		prefix: ['auth.smtp.', 'auth.cors_allowed_origins']
 	}
 ];
+
+/**
+ * Keys another key's value makes moot: while `key` is `value` (in the
+ * draft on screen), the field says so. It stays editable: the value is
+ * kept and applies again once the other key changes.
+ */
+export const supersededBy: Record<string, { key: string; value: ConfigValue; note: string }> = {
+	'webirc.extra_ports': {
+		key: 'webirc.any_port',
+		value: true,
+		note: 'Not needed while Allow any port is on: every port these could open already is. Kept for when it’s off.'
+	}
+};
 
 /** Human labels for keys. */
 export const keyLabels: Record<string, { label: string; detail?: string }> = {
@@ -165,7 +178,12 @@ export const keyLabels: Record<string, { label: string; detail?: string }> = {
 	'webirc.extra_ports': {
 		label: 'Extra ports',
 		detail:
-			'Other ports web users may connect to, like a bouncer’s 4353. One port or range (8000-8001) per line. Ports below 1024 and databases’, proxies’ and the Docker API’s ports are always refused.'
+			'Other ports web users may connect to, like another bouncer’s. One port or range (8000-8001) per line. Ports below 1024 and databases’, proxies’ and the Docker API’s ports are always refused.'
+	},
+	'webirc.any_port': {
+		label: 'Allow any port',
+		detail:
+			'Let web users connect to any port from 1024 up, except well-known services’ (databases, proxies, the Docker API…). System ports (below 1024) are never allowed. The gateway can then reach any non-IRC service on those ports, so leave this off unless you need it.'
 	},
 	'webirc.upstream_allow': {
 		label: 'Only these servers',
