@@ -17,13 +17,16 @@
 		value = $bindable(),
 		onreset,
 		resetting = false,
-		error = ''
+		error = '',
+		note = ''
 	}: {
 		k: ConfigKey;
 		value?: ConfigValue;
 		onreset?: () => void;
 		resetting?: boolean;
 		error?: string;
+		/** Another setting makes this one moot for now (supersededBy). */
+		note?: string;
 	} = $props();
 
 	const uid = $props.id();
@@ -128,7 +131,7 @@
 	}
 </script>
 
-<div class="cfield" class:set={k.set} class:invalid={!!error}>
+<div class="cfield" class:set={k.set} class:invalid={!!error} class:moot={!!note}>
 	<div class="head">
 		<div class="txt">
 			<span class="label" id="lbl-{uid}">{meta.label}</span>
@@ -206,7 +209,8 @@
 			<textarea
 				rows={Math.min(8, Math.max(3, listText.split('\n').length + 1))}
 				aria-labelledby="lbl-{uid}"
-				aria-describedby={meta.detail ? `det-${uid}` : undefined}
+				aria-describedby={[meta.detail && `det-${uid}`, note && `note-${uid}`].filter(Boolean).join(' ') ||
+					undefined}
 				aria-invalid={!!error}
 				spellcheck="false"
 				bind:value={listText}
@@ -257,6 +261,7 @@
 			</ul>
 			<button class="btn btn-small add" type="button" onclick={addRoom} {disabled}>Add a room</button>
 		{/if}
+		{#if note}<p class="note" id="note-{uid}">{note}</p>{/if}
 		{#if error}<p class="err" role="alert">{error}</p>{/if}
 		{#if !k.set && k.default !== undefined}
 			<p class="foot">
@@ -376,6 +381,16 @@
 		font-size: var(--text-xs);
 		color: var(--fg-quiet);
 		line-height: 1.5;
+	}
+	.note {
+		font-size: var(--text-xs);
+		color: var(--fg-2);
+		line-height: 1.5;
+	}
+	/* Moot for now (another setting covers it): quieter, still editable. */
+	.moot textarea,
+	.moot input {
+		color: var(--fg-quiet);
 	}
 	@media (max-width: 640px) {
 		.head {
